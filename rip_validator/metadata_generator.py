@@ -1,13 +1,11 @@
 import polars as pl
 
 from .settings_config import protected_words
-from .WAVES_config import MinMax, ColumnMetaData, WAVESDataTypes
 from .ucd_validator import guess_ucd
+from .WAVES_config import ColumnMetaData, MinMax, WAVESDataTypes
 
 
-def fields_from_lf(
-    lazy_frame: pl.LazyFrame, web_search: bool = True
-) -> list[ColumnMetaData] | None:
+def fields_from_lf(lazy_frame: pl.LazyFrame) -> list[ColumnMetaData] | None:
     """
     Automatically generating as much field metadata as possible.
     """
@@ -37,7 +35,7 @@ def fields_from_lf(
             for min, max in zip(mins, maxs)
         ]
 
-        ucds = [guess_ucd(name, web_search) for name in column_names]
+        ucds = [guess_ucd(name) for name in column_names]
 
         units = []
         for column_name in column_names:

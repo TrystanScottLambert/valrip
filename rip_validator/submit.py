@@ -334,6 +334,7 @@ def submit_owncloud_metadata_to_gitlab(prerip_name: str) -> None:
     5. Push the metadata table + downloaded files to GitLab as an MR.
     """
     login_to_dc_cloud()
+    prerip_name = os.path.normpath(prerip_name)
 
     meta_data = get_metadata_from_prerip(prerip_name)
     if not meta_data:

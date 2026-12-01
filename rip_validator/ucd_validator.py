@@ -3,12 +3,12 @@ Stripped down clone of the astropy ucd checker https://docs.astropy.org/en/stabl
 """
 
 import re
-import httpx
-import json
 from itertools import permutations
 
 from rip_validator import resources_dir
-from .settings_config import protected_words, filter_words, exceptions
+
+from .settings_config import exceptions, filter_words, protected_words
+from .ucd_guesser import guess_ucd_from_training
 
 
 class UCDWords:
@@ -161,26 +161,11 @@ def scrape_waves_ucd(column_name: str) -> str:
     return combined
 
 
-def scrape_cds_ucd(column_name: str) -> str | None:
+def guess_ucd(column_name: str) -> str | None:
     """
-    Makes a request to https://cdsweb.u-strasbg.fr/UCD/ucd-finder/ and returns best guess at UCD.
-    """
-    sanitized_string = column_name.translate(str.maketrans("-_.", "   "))
-    re = httpx.get(
-        f"https://cdsweb.u-strasbg.fr/UCD/ucd-finder/suggest?d={sanitized_string}"
-    )
-    re_dict = json.loads(re.text)
-    try:
-        return re_dict["ucd"][0]["ucd"]
-    except IndexError:
-        return None
-
-
-def guess_ucd(column_name: str, web_search: bool = True) -> str | None:
-    """
-    Looks for a WAVES UCD if it exists or else scrapes the CDS website (if web_search is true).
+    Looks for a WAVES UCD if it exists or else guess from training set.
     """
     ucd = scrape_waves_ucd(column_name)
-    if ucd == "" and web_search:
-        ucd = scrape_cds_ucd(column_name)
+    if ucd == "":
+        ucd = guess_ucd_from_training(column_name)
     return ucd
