@@ -5,12 +5,12 @@ Python script to generate a yaml meta data file from a parquet file.
 import datetime
 from dataclasses import dataclass
 from pathlib import Path
-import polars as pl
 
+import polars as pl
 from pymaml.maml import MAMLBuilder
 
-from .WAVES_config import ANSI, ColumnMetaData
 from .metadata_generator import fields_from_lf
+from .WAVES_config import ANSI, ColumnMetaData
 
 
 @dataclass
@@ -103,7 +103,7 @@ def make_maml(file_name: Path) -> None:
     fields = fields_from_lf(df)
     if not fields:
         print(
-            f"{ANSI.RED}{ANSI.BOLD}The parquet file '{file_name}' seems empty. MAML can not be built.{ANSI.RESET}"
+            f"{ANSI.RED}{ANSI.BOLD}The parquet file '{file_name}' seems empty or is corrupted. MAML can not be built.{ANSI.RESET}"
         )
     else:
         out_filename = file_name.with_suffix(".maml")

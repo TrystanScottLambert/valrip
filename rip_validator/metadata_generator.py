@@ -35,20 +35,26 @@ def fields_from_lf(lazy_frame: pl.LazyFrame) -> list[ColumnMetaData] | None:
             for min, max in zip(mins, maxs)
         ]
 
+        qcs = [
+            qc.to_int() if datatype in WAVESDataTypes.integer() and qc else qc
+            for qc, datatype in zip(qcs, data_types)
+        ]
+
         ucds = [guess_ucd(name) for name in column_names]
 
         units = []
         for column_name in column_names:
             possible_unit = "--"
             for protected_word in protected_words:
-                if len(protected_word.name.split("_")) > 1:
-                    if protected_word.name in column_name:
-                        if possible_unit == "--":
-                            possible_unit = protected_word.unit[0]
+                if (
+                    len(protected_word.name.split("_")) > 1
+                    and protected_word.name in column_name
+                    and possible_unit == "--"
+                ):
+                    possible_unit = protected_word.unit[0]
                 for word in column_name.split("_"):
-                    if word == protected_word.name:
-                        if possible_unit == "--":
-                            possible_unit = protected_word.unit[0]
+                    if word == protected_word.name and possible_unit == "--":
+                        possible_unit = protected_word.unit[0]
             units.append(possible_unit)
 
         field_data = []

@@ -1,7 +1,9 @@
-from enum import Enum, StrEnum
-from dataclasses import dataclass
-import polars as pl
 import re
+from dataclasses import dataclass
+from enum import Enum, StrEnum
+from typing import Self
+
+import polars as pl
 
 EMAIL_REGEX = re.compile(r"^(?P<name>.+?)\s*<(?P<email>[^>]+)>$")
 
@@ -112,8 +114,14 @@ class Dependency:
 
 @dataclass
 class MinMax:
-    min: float
-    max: float
+    min: float | int
+    max: float | int
+
+    def to_int(self) -> Self:
+        if self.min.is_integer() and self.max.is_integer():
+            return MinMax(int(self.min), int(self.max))
+        else:
+            raise ValueError("MinMax are not integers and cannot be converted.")
 
 
 @dataclass

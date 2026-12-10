@@ -263,10 +263,10 @@ def check_column_range(
     Determines if a given column name is between the min max values assuming [min, max].
     Interval closed or open can be handled with the ClosedInterval enum.
     """
+    col = pl.col(column_name)
+    col = col.fill_nan(None)
     contained = (
-        lazy_frame.select(
-            pl.col(column_name).is_between(min, max, closed=include.value).all()
-        )
+        lazy_frame.select(col.is_between(min, max, closed=include.value).all())
         .collect()
         .item()
     )

@@ -2,20 +2,20 @@
 Module to handle validating the data in the parquet file.
 """
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from pathlib import Path
-import polars as pl
 from typing import ClassVar
 
+import polars as pl
 
-from .status import Status
-from .WAVES_config import ClosedInterval, ANSI
+from .column_name_validator import validate_field_names, validate_table_name
 from .helper_validator_methods import (
     check_column_range,
 )
 from .report import Report
-from .column_name_validator import validate_table_name, validate_field_names
+from .status import Status
+from .WAVES_config import ANSI, ClosedInterval
 
 
 def find_column(standard_root_name: str, lazy_frame: pl.LazyFrame) -> str | None:
@@ -63,30 +63,28 @@ def check_dec(lazy_frame: pl.LazyFrame, dec_column_name=None) -> Status:
     return Status.failed(f"{dec_column_name} not in range [-90, 90]")
 
 
-def check_no_minus_999(data_frame: pl.LazyFrame, batch_size: int = 10) -> Status:
+def check_no_adhoc_sentinel(data_frame: pl.LazyFrame, batch_size: int = 10) -> Status:
     """
-    Checks that there are no -999 values anywhere in the table.
+    Checks that there are no -999 or 'none' values anywhere in the table.
     Processed in batches to bound peak memory on wide tables.
     """
     schema = data_frame.collect_schema()
 
-    # Only numeric and string columns can contain -999
-    checkable = [
-        (name, dtype)
-        for name, dtype in schema.items()
-        if dtype.is_numeric() or dtype == pl.String
-    ]
-
-    if not checkable:
-        return Status.passed()
+    exprs = []
+    for name, dtype in schema.items():
+        col = pl.col(name)
+        if dtype.is_numeric():
+            is_bad = col == -999
+        elif dtype == pl.String:
+            is_bad = (col == "-999") | (
+                col.str.strip_chars().str.to_lowercase() == "none"
+            )
+        else:
+            continue
+        exprs.append(is_bad.any().alias(name))
 
     bad_columns = []
-    for i in range(0, len(checkable), batch_size):  # Batching to reduce memory
-        batch = checkable[i : i + batch_size]
-        exprs = [
-            (pl.col(name) == (-999 if dtype.is_numeric() else "-999")).any().alias(name)
-            for name, dtype in batch
-        ]
+    for i in range(0, len(exprs), batch_size):  # Batching to reduce memory
         result = data_frame.select(exprs).collect().row(0, named=True)
         bad_columns.extend(name for name, has_bad in result.items() if has_bad)
 
@@ -101,7 +99,7 @@ class DataValueReport(Report):
     valid_column_name: Status
     valid_ra: Status
     valid_dec: Status
-    no_999: Status
+    no_sentinel: Status
 
     TITLE: ClassVar[str] = "Parquet Validation Report"
     CHECK_LABELS: ClassVar[dict[str, str]] = {
@@ -109,7 +107,7 @@ class DataValueReport(Report):
         "valid_column_name": "Valid column names:",
         "valid_ra": "Valid Right Ascension column:",
         "valid_dec": "Valid Declination column:",
-        "no_999": "No illegal Nones (-999 check):",
+        "no_sentinel": "No illegal Nones (-999 or 'none'):",
     }
 
 
@@ -122,13 +120,13 @@ def check_table(lf: pl.LazyFrame, table_name: Path) -> DataValueReport:
     column_name_valid = validate_field_names(column_names)
     ra_valid = check_ra(lf)
     dec_valid = check_dec(lf)
-    no_999 = check_no_minus_999(lf)
+    no_sentinel = check_no_adhoc_sentinel(lf)
     return DataValueReport(
         table_name_valid,
         column_name_valid,
         ra_valid,
         dec_valid,
-        no_999,
+        no_sentinel,
     )
 
 

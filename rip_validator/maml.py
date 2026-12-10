@@ -14,6 +14,7 @@ import yaml
 from rip_validator.yaml_convience_functions import NoDatesSafeLoader
 from rip_validator.yaml_errors import validate_yaml_file
 
+from .column_name_validator import validate_field_names, validate_table_name
 from .helper_validator_methods import (
     is_blank,
     optional_list,
@@ -32,7 +33,6 @@ from .helper_validator_methods import (
 from .report import Report
 from .status import Status
 from .ucd_validator import validate_ucd
-from .column_name_validator import validate_table_name, validate_field_names
 from .WAVES_config import (
     ANSI,
     MAML_VERSION,

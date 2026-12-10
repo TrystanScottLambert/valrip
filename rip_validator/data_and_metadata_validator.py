@@ -5,17 +5,18 @@ metadata in the MAML file.
 TODO #4: Extend this to validate the consistency of the DAML file too.
 """
 
-from pathlib import Path
 from dataclasses import dataclass
-import polars as pl
+from pathlib import Path
 from typing import ClassVar
 
-from .status import Status, State
-from .WAVES_config import ClosedInterval, ColumnMetaData
-from .helper_validator_methods import check_column_range, check_data_type, print_header
+import polars as pl
+
 from .data_validator import read_and_validate_parquet
-from .maml import read_and_validate_maml, MAMLMetaData
+from .helper_validator_methods import check_column_range, check_data_type, print_header
+from .maml import MAMLMetaData, read_and_validate_maml
 from .report import Report
+from .status import State, Status
+from .WAVES_config import ClosedInterval, ColumnMetaData
 
 
 def _compare_column_type(

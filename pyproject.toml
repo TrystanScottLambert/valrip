@@ -4,7 +4,7 @@ authors = [
   { name = "Trystan Lambert", email = "trystan.lambert@uwa.edu.au" },
   { name = "Dior Etherton", email = "dior.etherton@uwa.edu.au" },
 ]
-version = "2.4.1"
+version = "2.4.2"
 description = "A validator for a WAVES submitted RIP. Tests for adherence to WAVES standards, the WAVES-MAML schema, and consistency between the data and the metadata."
 requires-python = ">=3.12"
 dependencies = [
@@ -16,7 +16,7 @@ dependencies = [
   "polars>=1.41.0",
   "pyaml==25.7.0",
   "pydantic==2.12.5",
-  "pymaml==0.6.3",
+  "pymaml==0.6.4",
   "pyocclient==0.6",
   "rich==14.2.0",
   "thefuzz==0.22.1",
